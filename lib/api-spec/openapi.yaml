@@ -3,20 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Fitness tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: exercises
+  - name: workouts
+  - name: stats
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +25,495 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /exercises:
+    get:
+      operationId: listExercises
+      tags: [exercises]
+      summary: List all exercises in the catalog
+      parameters:
+        - name: muscleGroup
+          in: query
+          required: false
+          schema: { type: string }
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Exercise list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exercise"
+    post:
+      operationId: createExercise
+      tags: [exercises]
+      summary: Create a custom exercise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExerciseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+
+  /exercises/{id}:
+    get:
+      operationId: getExercise
+      tags: [exercises]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Exercise
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+    delete:
+      operationId: deleteExercise
+      tags: [exercises]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /workouts:
+    get:
+      operationId: listWorkouts
+      tags: [workouts]
+      summary: List workouts (most recent first)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: Workout list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workout"
+    post:
+      operationId: createWorkout
+      tags: [workouts]
+      summary: Start a new workout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkoutInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+
+  /workouts/{id}:
+    get:
+      operationId: getWorkout
+      tags: [workouts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Workout with all sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutDetail"
+    patch:
+      operationId: updateWorkout
+      tags: [workouts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWorkoutInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+    delete:
+      operationId: deleteWorkout
+      tags: [workouts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /workouts/{id}/finish:
+    post:
+      operationId: finishWorkout
+      tags: [workouts]
+      summary: Mark a workout as completed (sets endedAt)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Finished workout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+
+  /workouts/{id}/sets:
+    post:
+      operationId: addSet
+      tags: [workouts]
+      summary: Add a set to a workout
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSetInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutSet"
+
+  /sets/{id}:
+    patch:
+      operationId: updateSet
+      tags: [workouts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSetInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutSet"
+    delete:
+      operationId: deleteSet
+      tags: [workouts]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Headline stats for the dashboard
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+  /stats/weekly-volume:
+    get:
+      operationId: getWeeklyVolume
+      tags: [stats]
+      summary: Total volume (kg * reps) per week for the last 12 weeks
+      responses:
+        "200":
+          description: Weekly volume points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VolumePoint"
+
+  /stats/muscle-group-breakdown:
+    get:
+      operationId: getMuscleGroupBreakdown
+      tags: [stats]
+      summary: Volume breakdown across muscle groups (last 30 days)
+      responses:
+        "200":
+          description: Muscle group breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MuscleGroupVolume"
+
+  /stats/personal-records:
+    get:
+      operationId: getPersonalRecords
+      tags: [stats]
+      summary: Best set per exercise (heaviest weight)
+      responses:
+        "200":
+          description: Personal records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PersonalRecord"
+
+  /stats/streak:
+    get:
+      operationId: getStreak
+      tags: [stats]
+      summary: Current and longest training streaks
+      responses:
+        "200":
+          description: Streak info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Streak"
+
+  /stats/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [stats]
+      summary: Recent training activity feed
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    Exercise:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        muscleGroup: { type: string }
+        equipment: { type: string }
+        instructions: { type: string, nullable: true }
+        isCustom: { type: boolean }
+      required: [id, name, muscleGroup, equipment, isCustom]
+
+    CreateExerciseInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        muscleGroup: { type: string, minLength: 1 }
+        equipment: { type: string, minLength: 1 }
+        instructions: { type: string, nullable: true }
+      required: [name, muscleGroup, equipment]
+
+    Workout:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        notes: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+        durationMinutes: { type: integer, nullable: true }
+        totalSets: { type: integer }
+        totalVolume: { type: number }
+      required: [id, name, startedAt, totalSets, totalVolume]
+
+    WorkoutDetail:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        notes: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+        durationMinutes: { type: integer, nullable: true }
+        totalSets: { type: integer }
+        totalVolume: { type: number }
+        sets:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutSetWithExercise"
+      required: [id, name, startedAt, totalSets, totalVolume, sets]
+
+    CreateWorkoutInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        notes: { type: string, nullable: true }
+      required: [name]
+
+    UpdateWorkoutInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        notes: { type: string, nullable: true }
+
+    WorkoutSet:
+      type: object
+      properties:
+        id: { type: string }
+        workoutId: { type: string }
+        exerciseId: { type: string }
+        setNumber: { type: integer }
+        reps: { type: integer }
+        weight: { type: number }
+        rpe: { type: number, nullable: true }
+        completedAt: { type: string, format: date-time }
+      required: [id, workoutId, exerciseId, setNumber, reps, weight, completedAt]
+
+    WorkoutSetWithExercise:
+      type: object
+      properties:
+        id: { type: string }
+        workoutId: { type: string }
+        exerciseId: { type: string }
+        exerciseName: { type: string }
+        muscleGroup: { type: string }
+        setNumber: { type: integer }
+        reps: { type: integer }
+        weight: { type: number }
+        rpe: { type: number, nullable: true }
+        completedAt: { type: string, format: date-time }
+      required: [id, workoutId, exerciseId, exerciseName, muscleGroup, setNumber, reps, weight, completedAt]
+
+    CreateSetInput:
+      type: object
+      properties:
+        exerciseId: { type: string }
+        reps: { type: integer, minimum: 1 }
+        weight: { type: number, minimum: 0 }
+        rpe: { type: number, minimum: 1, maximum: 10, nullable: true }
+      required: [exerciseId, reps, weight]
+
+    UpdateSetInput:
+      type: object
+      properties:
+        reps: { type: integer, minimum: 1 }
+        weight: { type: number, minimum: 0 }
+        rpe: { type: number, minimum: 1, maximum: 10, nullable: true }
+
+    StatsSummary:
+      type: object
+      properties:
+        totalWorkouts: { type: integer }
+        workoutsThisWeek: { type: integer }
+        totalVolume: { type: number }
+        volumeThisWeek: { type: number }
+        totalSets: { type: integer }
+        avgWorkoutDuration: { type: number }
+      required: [totalWorkouts, workoutsThisWeek, totalVolume, volumeThisWeek, totalSets, avgWorkoutDuration]
+
+    VolumePoint:
+      type: object
+      properties:
+        weekStart: { type: string, format: date }
+        volume: { type: number }
+        workoutCount: { type: integer }
+      required: [weekStart, volume, workoutCount]
+
+    MuscleGroupVolume:
+      type: object
+      properties:
+        muscleGroup: { type: string }
+        volume: { type: number }
+        sets: { type: integer }
+      required: [muscleGroup, volume, sets]
+
+    PersonalRecord:
+      type: object
+      properties:
+        exerciseId: { type: string }
+        exerciseName: { type: string }
+        muscleGroup: { type: string }
+        weight: { type: number }
+        reps: { type: integer }
+        achievedAt: { type: string, format: date-time }
+      required: [exerciseId, exerciseName, muscleGroup, weight, reps, achievedAt]
+
+    Streak:
+      type: object
+      properties:
+        currentStreak: { type: integer }
+        longestStreak: { type: integer }
+        lastWorkoutDate: { type: string, format: date, nullable: true }
+      required: [currentStreak, longestStreak]
+
+    ActivityItem:
+      type: object
+      properties:
+        workoutId: { type: string }
+        workoutName: { type: string }
+        startedAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, nullable: true }
+        totalSets: { type: integer }
+        totalVolume: { type: number }
+        topExercises:
+          type: array
+          items: { type: string }
+      required: [workoutId, workoutName, startedAt, totalSets, totalVolume, topExercises]

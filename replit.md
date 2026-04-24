@@ -4,6 +4,20 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+Hosts the Forge fitness tracker — a strength training journal with workout logging, exercise catalog, personal records, streak tracking, and a stats dashboard.
+
+## Artifacts
+
+- `artifacts/fitness-tracker` — React + Vite frontend at `/` (Forge fitness tracker)
+- `artifacts/api-server` — Express 5 API at `/api`
+- `artifacts/mockup-sandbox` — Canvas mockup sandbox
+
+## Domain Model
+
+- `exercises` — exercise catalog with name, muscle group, equipment, optional instructions, isCustom flag
+- `workouts` — training sessions (name, notes, startedAt, endedAt)
+- `workout_sets` — individual sets within a workout (workoutId, exerciseId, setNumber, reps, weight, optional rpe)
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
